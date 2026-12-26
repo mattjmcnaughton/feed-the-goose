@@ -12,6 +12,7 @@ final class WidgetSnapshotTests: XCTestCase {
 	static let sizes: [WidgetFamily: CGSize] = [
 		.systemSmall: CGSize(width: 170, height: 170),
 		.systemMedium: CGSize(width: 364, height: 170),
+		.systemLarge: CGSize(width: 364, height: 382),
 		.accessoryRectangular: CGSize(width: 172, height: 76),
 		.accessoryCircular: CGSize(width: 76, height: 76),
 	]
@@ -39,7 +40,7 @@ final class WidgetSnapshotTests: XCTestCase {
 
 	func testChaseWidget() {
 		for (state, entry) in WidgetFixtures.states {
-			for family in [WidgetFamily.systemMedium, .systemSmall, .accessoryRectangular, .accessoryCircular] {
+			for family in [WidgetFamily.systemMedium, .systemSmall, .systemLarge, .accessoryRectangular, .accessoryCircular] {
 				check(ChaseWidgetView(entry: entry, family: family), family, "\(family)-\(state)")
 			}
 		}
@@ -59,6 +60,7 @@ final class WidgetSnapshotTests: XCTestCase {
 				check(ChaseWidgetView(entry: entry, family: family), family, "chase-\(family)-\(state)", large: true)
 				check(FeedWidgetView(entry: entry, family: family), family, "feed-\(family)-\(state)", large: true)
 			}
+			check(ChaseWidgetView(entry: entry, family: .systemLarge), .systemLarge, "chase-systemLarge-\(state)", large: true)
 		}
 	}
 }

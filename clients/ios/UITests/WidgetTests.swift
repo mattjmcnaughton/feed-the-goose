@@ -18,8 +18,8 @@ final class WidgetTests: XCTestCase {
 		XCUIDevice.shared.press(.home)
 		sleep(1)
 
-		addMediumWidget(title: "Chase")
-		addMediumWidget(title: "Feed")
+		addWidget(title: "Chase", size: .medium)
+		addWidget(title: "Feed", size: .medium)
 		let done = sb.buttons["Done"].firstMatch
 		if done.waitForExistence(timeout: 3) { done.tap() } else { XCUIDevice.shared.press(.home) }
 		sleep(3)
@@ -39,6 +39,42 @@ final class WidgetTests: XCTestCase {
 		saveScreenshot("widgets-after-feed")
 	}
 
+	/// Adds the large Chase widget, which says the goose is hungry and offers a button for each
+	/// unfinished habit, then logs from it without the app opening.
+	func testLargeChaseWidgetSaysHungryAndFeeds() throws {
+		let app = XCUIApplication()
+		app.launchArguments = ["-FTGUseFixtures"]
+		app.launch()
+		XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 10))
+		XCUIDevice.shared.press(.home)
+		sleep(1)
+		XCUIDevice.shared.press(.home)
+		sleep(1)
+
+		addWidget(title: "Chase", size: .large)
+		let done = sb.buttons["Done"].firstMatch
+		if done.waitForExistence(timeout: 3) { done.tap() } else { XCUIDevice.shared.press(.home) }
+		sleep(3)
+
+		// The other widget test may have logged first, so read the pushups row rather than assume
+		// the fixture's 20 of 50.
+		XCTAssertTrue(sb.staticTexts["The goose is hungry"].waitForExistence(timeout: 15), sb.debugDescription)
+		let row = sb.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' of 50 reps'")).firstMatch
+		XCTAssertTrue(row.waitForExistence(timeout: 5), sb.debugDescription)
+		let before = try XCTUnwrap(Int(row.label.split(separator: " ")[0]), row.label)
+		saveScreenshot("large-widget-hungry")
+
+		let feed = sb.buttons["+10 pushups"].firstMatch
+		XCTAssertTrue(feed.waitForExistence(timeout: 5), sb.debugDescription)
+		sleep(2)
+		feed.tap()
+		let after = sb.staticTexts["\(before + 10) of 50 reps"]
+		XCTAssertTrue(after.waitForExistence(timeout: 20), "the large widget redraws: \(sb.debugDescription)")
+		XCTAssertNotEqual(app.state, .runningForeground, "the app stayed closed")
+		sleep(2)
+		saveScreenshot("large-widget-after-feed")
+	}
+
 	/// The Chase widget is one combined element, the only one that names the stage; the Feed
 	/// widget's headline is its own text.
 	private func bothShow(_ lead: String, timeout: TimeInterval) -> Bool {
@@ -52,9 +88,11 @@ final class WidgetTests: XCTestCase {
 		return false
 	}
 
-	/// Opens the gallery, finds the app, swipes to the widget titled `title`, then once more to
-	/// its medium size (each widget lists small first), and adds it. Stays in edit mode.
-	private func addMediumWidget(title: String) {
+	enum Size: Int { case medium = 1, large = 2 }
+
+	/// Opens the gallery, finds the app, swipes to the widget titled `title`, then on to `size`
+	/// (each widget lists small, medium, then large), and adds it. Stays in edit mode.
+	private func addWidget(title: String, size: Size) {
 		if !sb.buttons["Edit"].exists {
 			sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).press(forDuration: 2)
 			sleep(1)
@@ -71,9 +109,9 @@ final class WidgetTests: XCTestCase {
 		sb.staticTexts["Feed the Goose"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 		sleep(3)
 		for _ in 0 ..< 6 where !sb.staticTexts[title].exists { swipeGallery() }
-		swipeGallery()
+		for _ in 0 ..< size.rawValue { swipeGallery() }
 		XCTAssertTrue(sb.staticTexts[title].exists, "the gallery shows \(title): \(sb.staticTexts.allElementsBoundByIndex.map(\.label))")
-		saveScreenshot("gallery-\(title.lowercased())")
+		saveScreenshot("gallery-\(title.lowercased())-\(size)")
 		sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.905)).tap()
 		sleep(3)
 	}

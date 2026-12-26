@@ -106,6 +106,7 @@ struct ChaseWidgetView: View {
 				switch family {
 				case .accessoryCircular: circular(chase)
 				case .accessoryRectangular: rectangular(chase)
+				case .systemLarge: large(chase)
 				default: system(chase)
 				}
 			} else {
@@ -156,6 +157,87 @@ struct ChaseWidgetView: View {
 			.background(WidgetStyle.paper)
 		}
 		.accessibilityElement(children: .combine)
+	}
+
+	/// The large size, made to sit on the first Home Screen page: a banner that says whether the
+	/// goose is hungry or fed, the scene, and a button for one chunk of each unfinished habit.
+	private func large(_ chase: ShownChase) -> some View {
+		let hungry = chase.state == .running || chase.state == .short
+		let rows = hungry ? Array(chase.open.prefix(3)) : []
+		let banner: (text: String, color: Color) = switch chase.state {
+		case .complete: ("The goose is fed", WidgetStyle.good)
+		case .caught: ("The goose got you", WidgetStyle.bad)
+		case .running, .short: ("The goose is hungry", chase.tone == .bad ? WidgetStyle.bad : WidgetStyle.ink)
+		}
+		return VStack(spacing: 0) {
+			Text(banner.text)
+				.font(.custom(WidgetStyle.display, size: 20))
+				.foregroundStyle(WidgetStyle.paper)
+				.lineLimit(1).minimumScaleFactor(0.6)
+				.frame(maxWidth: .infinity)
+				.padding(.vertical, 6)
+				.background(banner.color)
+			SceneCanvas(pose: chase.pose)
+				.frame(maxWidth: .infinity, maxHeight: .infinity)
+				.overlay(alignment: .topLeading) {
+					if chase.age != nil {
+						Text("Out of date")
+							.font(.system(size: 11, weight: .bold, design: .rounded))
+							.padding(.horizontal, 7).padding(.vertical, 3)
+							.background(WidgetStyle.paper, in: Capsule())
+							.foregroundStyle(WidgetStyle.ink)
+							.padding(8)
+					}
+				}
+			Rectangle().fill(WidgetStyle.ink).frame(height: 3)
+			VStack(alignment: .leading, spacing: 8) {
+				HStack(alignment: .firstTextBaseline) {
+					Text(chase.headline)
+						.font(.custom(WidgetStyle.display, size: 28))
+						.foregroundStyle(chase.toneColor)
+						.lineLimit(1).minimumScaleFactor(0.6)
+					Text(chase.subline)
+						.font(.system(size: 15, design: .rounded))
+						.foregroundStyle(WidgetStyle.ink)
+						.lineLimit(1).minimumScaleFactor(0.7)
+					Spacer(minLength: 4)
+					Text(Stage(rawValue: chase.stage)?.name ?? "")
+						.font(.system(size: 13, weight: .semibold, design: .rounded))
+						.foregroundStyle(WidgetStyle.ink.opacity(0.6))
+				}
+				if rows.isEmpty {
+					Text(chase.state == .caught ? "A new chase starts tomorrow." : "Asleep until tomorrow.")
+						.font(.system(size: 14, design: .rounded))
+						.foregroundStyle(WidgetStyle.ink.opacity(0.7))
+				} else {
+					ForEach(rows) { habit in
+						HStack(spacing: 10) {
+							VStack(alignment: .leading, spacing: 0) {
+								Text(habit.name)
+									.font(.system(size: 15, weight: .semibold, design: .rounded))
+								Text("\(habit.logged) of \(habit.target) \(habit.unit)")
+									.font(.system(size: 12, design: .rounded))
+									.foregroundStyle(WidgetStyle.ink.opacity(0.7))
+							}
+							.foregroundStyle(WidgetStyle.ink)
+							.lineLimit(1).minimumScaleFactor(0.7)
+							Spacer(minLength: 4)
+							FeedButton(habit: habit).frame(width: 128)
+						}
+					}
+					if chase.open.count > rows.count {
+						Text("and \(chase.open.count - rows.count) more")
+							.font(.system(size: 12, design: .rounded))
+							.foregroundStyle(WidgetStyle.ink.opacity(0.7))
+					}
+				}
+			}
+			.padding(.horizontal, 16)
+			.padding(.top, 10)
+			.padding(.bottom, 14)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.background(WidgetStyle.paper)
+		}
 	}
 
 	private func rectangular(_ chase: ShownChase) -> some View {

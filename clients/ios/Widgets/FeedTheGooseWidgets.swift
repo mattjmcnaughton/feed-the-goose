@@ -58,7 +58,7 @@ struct ChaseWidget: Widget {
 		}
 		.configurationDisplayName("Chase")
 		.description("How far behind you the goose is.")
-		.supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular])
+		.supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular])
 		.contentMarginsDisabled()
 	}
 }
